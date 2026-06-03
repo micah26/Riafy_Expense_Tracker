@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:          #F0EDE8;
+    --surface:     #FAFAF8;
+    --surface-2:   #F5F3EF;
+    --border:      #DDD9D0;
+    --border-soft: #E8E4DC;
+    --text-primary:   #1C1917;
+    --text-secondary: #57534E;
+    --text-muted:     #A8A29E;
+
+    /* Professional warm slate-green accent */
+    --accent:      #2D6A4F;
+    --accent-dim:  #D8EDDF;
+    --accent-hover:#1B4332;
+    --accent-light:#52B788;
+
+    --future:      #7C3AED;
+    --future-dim:  #EDE9FE;
+    --future-text: #4C1D95;
+
+    --danger:      #B91C1C;
+    --danger-dim:  #FEE2E2;
+    --success-bg:  #DCFCE7;
+    --success-text:#14532D;
+    --error-bg:    #FEE2E2;
+    --error-text:  #991B1B;
+    --warning-bg:  #FEF9C3;
+    --warning-text:#713F12;
+
+    --cat-food:          #D97706;
+    --cat-transport:     #2563EB;
+    --cat-shopping:      #7C3AED;
+    --cat-bills:         #DC2626;
+    --cat-entertainment: #059669;
+    --cat-other:         #6B7280;
+
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(28,25,23,0.07), 0 1px 2px rgba(28,25,23,0.05);
+    --shadow-md: 0 4px 12px rgba(28,25,23,0.10), 0 1px 3px rgba(28,25,23,0.06);
+    --shadow-lg: 0 16px 48px rgba(28,25,23,0.18), 0 4px 12px rgba(28,25,23,0.10);
+  }
+
+  html { font-size: 15px; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+
+  /* ── Layout ── */
+  .app-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 32px 72px;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 0 20px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 32px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--text-primary);
+  }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn-add-expense {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-add-expense:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-add-expense:active { transform: translateY(0); }
+
+  .btn-add-future {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--future);
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-add-future:hover { background: #6D28D9; transform: translateY(-1px); }
+  .btn-add-future:active { transform: translateY(0); }
+
+  /* ── Flash ── */
+  .flash-list { list-style: none; margin-bottom: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .flash {
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+    border-left: 3px solid;
+  }
+  .flash.success { background: var(--success-bg); color: var(--success-text); border-color: #16A34A; border-top:1px solid #BBF7D0; border-right:1px solid #BBF7D0; border-bottom:1px solid #BBF7D0; }
+  .flash.error   { background: var(--error-bg);   color: var(--error-text);   border-color: #DC2626; border-top:1px solid #FECACA; border-right:1px solid #FECACA; border-bottom:1px solid #FECACA; }
+
+  /* ── Main Grid ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── Summary Panel ── */
+  .summary-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 20px;
+  }
+  .panel-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* ── Month Selector ── */
+  .month-selector-wrap {
+    margin-bottom: 14px;
+  }
+  .month-selector-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .month-selector-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .month-selector-btn.open { border-color: var(--accent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .month-selector-label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.2px;
+  }
+  .month-selector-arrow {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    transition: transform 0.2s;
+    line-height: 1;
+  }
+  .month-selector-btn.open .month-selector-arrow { transform: rotate(180deg); }
+  .month-dropdown {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-top: none;
+    border-bottom-left-radius: var(--radius-sm);
+    border-bottom-right-radius: var(--radius-sm);
+    max-height: 220px;
+    overflow-y: auto;
+    box-shadow: var(--shadow-md);
+  }
+  .month-dropdown.open { display: block; }
+  .month-dropdown::-webkit-scrollbar { width: 4px; }
+  .month-dropdown::-webkit-scrollbar-track { background: var(--surface-2); }
+  .month-dropdown::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .month-option {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-soft);
+    text-decoration: none;
+    transition: background 0.1s;
+  }
+  .month-option:last-child { border-bottom: none; }
+  .month-option:hover { background: var(--surface-2); color: var(--text-primary); }
+  .month-option.current { font-weight: 600; color: var(--accent); }
+  .month-option.selected { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+  .month-option .current-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .month-total {
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--text-primary);
+    font-family: 'DM Mono', 'SF Mono', monospace;
+    line-height: 1.2;
+    margin-bottom: 3px;
+  }
+  .month-total .currency {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-right: 2px;
+  }
+  .future-total-line {
+    font-size: 0.8rem;
+    color: var(--future);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .future-total-line span {
+    font-family: 'DM Mono', monospace;
+  }
+
+  .divider { height: 1px; background: var(--border-soft); margin: 16px 0; }
+  .cat-breakdown { display: flex; flex-direction: column; gap: 10px; }
+  .cat-row { display: flex; align-items: center; gap: 8px; }
+  .cat-pill-label {
+    display: inline-block;
+    font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    width: 94px;
+    text-align: center;
+  }
+  .cat-pill-label.food          { background: #FEF3C7; color: #92400E; }
+  .cat-pill-label.transport     { background: #DBEAFE; color: #1E40AF; }
+  .cat-pill-label.shopping      { background: #EDE9FE; color: #4C1D95; }
+  .cat-pill-label.bills         { background: #FEE2E2; color: #991B1B; }
+  .cat-pill-label.entertainment { background: #D1FAE5; color: #065F46; }
+  .cat-pill-label.other         { background: #F3F4F6; color: #374151; }
+  .cat-amount {
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-family: 'DM Mono', 'SF Mono', monospace;
+    color: var(--text-primary);
+    margin-left: auto;
+  }
+  .cat-amount.zero { color: var(--text-muted); font-weight: 400; }
+  .cat-bar-wrap { margin-top: 4px; height: 3px; background: var(--border-soft); border-radius: 2px; }
+  .cat-bar { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+  /* ── Expenses Panel ── */
+  .expenses-panel { display: flex; flex-direction: column; gap: 18px; }
+
+  /* ── Filter Bar ── */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .filter-bar form {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; }
+  .filter-field label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .filter-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .btn-future-toggle {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: inherit;
+    font-size: 0.8125rem; font-weight: 500;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .btn-future-toggle:hover { border-color: var(--future); color: var(--future); background: var(--future-dim); }
+  .btn-future-toggle.active { background: var(--future-dim); color: var(--future); border-color: var(--future); font-weight: 600; }
+  .btn-future-toggle .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; flex-shrink: 0;
+  }
+
+  /* ── Inputs ── */
+  input[type="text"], input[type="number"], input[type="date"],
+  select, textarea {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.14s, box-shadow 0.14s;
+    appearance: none;
+    -webkit-appearance: none;
+    line-height: 1.5;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+  }
+  textarea { resize: vertical; min-height: 68px; }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238D8884' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+  input::placeholder { color: var(--text-muted); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    font-size: 0.875rem; font-weight: 500;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+    text-decoration: none;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); }
+  .btn-danger-ghost { background: transparent; color: var(--danger); border: 1px solid #FECACA; }
+  .btn-danger-ghost:hover { background: var(--danger-dim); }
+  .btn-sm { padding: 5px 10px; font-size: 0.8125rem; }
+  .btn-icon {
+    background: transparent; border: none;
+    color: var(--text-muted); cursor: pointer;
+    padding: 4px 6px; border-radius: 4px;
+    display: inline-flex; align-items: center;
+    font-size: 0.875rem;
+    transition: all 0.12s;
+  }
+  .btn-icon:hover { background: var(--surface-2); color: var(--text-primary); }
+  .btn-icon.danger:hover { background: var(--danger-dim); color: var(--danger); }
+  .btn-icon.view-btn:hover { background: var(--accent-dim); color: var(--accent); }
+
+  /* ── Warning ── */
+  .warning-banner {
+    background: var(--warning-bg);
+    border: 1px solid #FDE68A;
+    color: var(--warning-text);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Expense Table ── */
+  .expense-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-header-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 16px 10px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .table-header-title {
+    font-size: 0.8125rem; font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+  }
+  .table-count {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--border-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th:last-child { text-align: right; }
+  tbody tr {
+    border-bottom: 1px solid var(--border-soft);
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #F7F5F1; }
+  tbody tr.is-future-row { background: #FDFCFF; }
+  tbody tr.is-future-row:hover { background: #F5F3FF; }
+  td { padding: 11px 14px; font-size: 0.875rem; vertical-align: middle; }
+  .td-title { font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+  .td-note {
+    font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;
+    font-style: italic; max-width: 240px;
+    white-space: pre-wrap; word-break: break-word; line-height: 1.4;
+  }
+  .td-amount {
+    font-family: 'DM Mono', 'SF Mono', monospace;
+    font-size: 0.875rem; font-weight: 500;
+    color: var(--text-primary); white-space: nowrap; text-align: right;
+  }
+  .td-date {
+    font-family: 'DM Mono', 'SF Mono', monospace;
+    font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap;
+  }
+  .td-actions { text-align: right; white-space: nowrap; }
+  .future-badge-sm {
+    display: inline-block; font-size: 0.625rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 1px 5px; border-radius: 3px;
+    background: var(--future-dim); color: var(--future-text);
+    margin-left: 5px; vertical-align: middle;
+  }
+
+  /* ── Category Badge ── */
+  .cat-badge {
+    display: inline-block; font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.03em; padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  }
+  .cat-badge.food          { background: #FEF3C7; color: #92400E; }
+  .cat-badge.transport     { background: #DBEAFE; color: #1E40AF; }
+  .cat-badge.shopping      { background: #EDE9FE; color: #4C1D95; }
+  .cat-badge.bills         { background: #FEE2E2; color: #991B1B; }
+  .cat-badge.entertainment { background: #D1FAE5; color: #065F46; }
+  .cat-badge.other         { background: #F3F4F6; color: #374151; }
+
+  /* ── Empty State ── */
+  .empty-state { padding: 56px 24px; text-align: center; }
+  .empty-icon { font-size: 1.75rem; margin-bottom: 12px; opacity: 0.5; }
+  .empty-title { font-size: 0.9375rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+  .empty-sub { font-size: 0.875rem; color: var(--text-muted); }
+
+  /* ── Modals ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(28,25,23,0.45);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    width: 100%; max-width: 480px;
+    padding: 26px;
+    animation: modalIn 0.16s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .modal-title-wrap { display: flex; align-items: center; gap: 10px; }
+  .modal-title-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; flex-shrink: 0;
+  }
+  .modal-title-icon.green { background: var(--accent-dim); }
+  .modal-title-icon.purple { background: var(--future-dim); }
+  .modal-title {
+    font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); letter-spacing: -0.1px;
+  }
+  .modal-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 1px; }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 1.1rem; line-height: 1;
+    padding: 4px 7px; border-radius: 4px; transition: all 0.12s;
+  }
+  .modal-close:hover { background: var(--surface-2); color: var(--text-primary); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: span 2; }
+  .form-field label {
+    font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .required-star { color: var(--danger); margin-left: 2px; }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 7px;
+    margin-top: 20px; padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .date-hint {
+    font-size: 0.75rem; color: var(--text-muted); margin-top: 3px; line-height: 1.4;
+  }
+
+  /* ── View Modal ── */
+  .view-modal { max-width: 420px; }
+  .view-header-block {
+    background: linear-gradient(135deg, var(--surface-2) 0%, var(--accent-dim) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .view-header-block.future {
+    background: linear-gradient(135deg, var(--surface-2) 0%, var(--future-dim) 100%);
+  }
+  .view-title {
+    font-size: 1.125rem; font-weight: 600; color: var(--text-primary);
+    letter-spacing: -0.2px; margin-bottom: 6px; line-height: 1.35;
+  }
+  .view-amount-big {
+    font-size: 2rem; font-weight: 600; letter-spacing: -0.05em;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent); line-height: 1.1; margin-bottom: 10px;
+  }
+  .view-amount-big.future { color: var(--future); }
+  .view-meta-row {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .view-rows { display: flex; flex-direction: column; gap: 0; }
+  .view-row {
+    display: flex; align-items: flex-start;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border-soft);
+    gap: 14px;
+  }
+  .view-row:last-child { border-bottom: none; }
+  .view-row-label {
+    font-size: 0.6875rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-muted);
+    width: 80px; flex-shrink: 0; padding-top: 1px;
+  }
+  .view-row-value {
+    font-size: 0.875rem; color: var(--text-primary); font-weight: 500;
+    line-height: 1.5;
+  }
+  .view-row-value.mono {
+    font-family: 'DM Mono', monospace;
+  }
+  .view-note-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.875rem; color: var(--text-secondary);
+    font-style: italic; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .view-footer {
+    display: flex; justify-content: flex-end; gap: 7px;
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .summary-panel { position: static; }
+    .filter-bar form { grid-template-columns: 1fr 1fr; }
+    .filter-actions { grid-column: span 2; justify-content: flex-end; }
+  }
+  @media (max-width: 560px) {
+    .app-wrap { padding: 0 16px 60px; }
+    .filter-bar form { grid-template-columns: 1fr; }
+    .filter-actions { grid-column: span 1; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-field.full { grid-column: span 1; }
+    .header-actions { gap: 6px; }
+    .btn-add-expense, .btn-add-future { padding: 8px 12px; font-size: 0.8125rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <!-- ── Header ── -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <line x1="2" y1="10" x2="22" y2="10"/>
+          <line x1="6" y1="15" x2="10" y2="15"/>
+        </svg>
+      </div>
+      <span class="brand-name">Expense Tracker</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-add-future" onclick="openFutureModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Future Expense
+      </button>
+      <button class="btn-add-expense" onclick="openAddModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Expense
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Flash Messages ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flash-list">
+        {% for cat, msg in messages %}
+          <li class="flash {{ cat }}">
+            {% if cat == 'success' %}<span style="font-weight:700;">✓</span>{% else %}<span style="font-weight:700;">!</span>{% endif %} {{ msg }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Main Grid ── -->
+  <div class="main-grid">
+
+    <!-- ── Summary Sidebar ── -->
+    <aside class="summary-panel">
+      <div class="panel-label">Monthly Summary</div>
+
+      <!-- Month Selector Dropdown -->
+      <div class="month-selector-wrap">
+        <button class="month-selector-btn" id="monthSelectorBtn" onclick="toggleMonthDropdown()" type="button">
+          <span class="month-selector-label">{{ selected_month_label }}</span>
+          <span class="month-selector-arrow">▼</span>
+        </button>
+        <div class="month-dropdown" id="monthDropdown">
+          {% for opt in month_options %}
+            <a class="month-option {% if opt.is_selected %}selected{% elif opt.is_current %}current{% endif %}"
+               href="/?year={{ opt.year }}&month={{ opt.month }}{% if filter_category %}&category={{ filter_category }}{% endif %}{% if filter_title %}&title={{ filter_title }}{% endif %}{% if include_future %}&include_future=1{% endif %}">
+              {{ opt.label }}
+              {% if opt.is_current %}<span class="current-dot"></span>{% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="month-total">
+        <span class="currency">₹</span>{{ "%.2f"|format(month_total) }}
+      </div>
+      {% if future_total > 0 %}
+        <div class="future-total-line">+ <span>₹{{ "%.2f"|format(future_total) }}</span> planned (future)</div>
+      {% endif %}
+
+      <div class="divider"></div>
+      <div class="panel-label">By Category</div>
+      <div class="cat-breakdown">
+        {% set cat_colors = {
+          'Food': 'food', 'Transport': 'transport', 'Shopping': 'shopping',
+          'Bills': 'bills', 'Entertainment': 'entertainment', 'Other': 'other'
+        } %}
+        {% set cat_hex = {
+          'Food': '#D97706', 'Transport': '#2563EB', 'Shopping': '#7C3AED',
+          'Bills': '#DC2626', 'Entertainment': '#059669', 'Other': '#6B7280'
+        } %}
+        {% for cat in categories %}
+          {% set amt = category_totals[cat] %}
+          {% set pct = ((amt / month_total * 100) if month_total > 0 else 0)|round(1) %}
+          <div>
+            <div class="cat-row">
+              <span class="cat-pill-label {{ cat_colors[cat] }}">{{ cat }}</span>
+              <span class="cat-amount {% if amt == 0 %}zero{% endif %}">
+                ₹{{ "%.0f"|format(amt) }}
+              </span>
+            </div>
+            <div class="cat-bar-wrap">
+              <div class="cat-bar" style="width:{{ pct }}%; background:{{ cat_hex[cat] }};"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- ── Expenses Column ── -->
+    <main class="expenses-panel">
+
+      <!-- ── Filter Bar ── -->
+      <div class="filter-bar">
+        {% if date_range_error %}
+          <div class="warning-banner" style="margin-bottom:12px;">⚠ {{ date_range_error }}</div>
+        {% endif %}
+        <form method="GET" action="/">
+          <input type="hidden" name="year" value="{{ selected_year }}">
+          <input type="hidden" name="month" value="{{ selected_month }}">
+          <div class="filter-field">
+            <label>Search Title</label>
+            <input type="text" name="title" placeholder="Partial match…" value="{{ filter_title }}">
+          </div>
+          <div class="filter-field">
+            <label>Category</label>
+            <select name="category">
+              <option value="">All categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if filter_category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label>From</label>
+            <input type="date" name="date_from" value="{{ filter_date_from }}">
+          </div>
+          <div class="filter-field">
+            <label>To</label>
+            <input type="date" name="date_to" value="{{ filter_date_to }}">
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <button type="submit" name="include_future" value="{% if include_future %}0{% else %}1{% endif %}"
+                    class="btn-future-toggle {% if include_future %}active{% endif %}">
+              <span class="dot"></span>{% if include_future %}Hide{% else %}Future{% endif %}
+            </button>
+            {% if filters_active %}
+              <a href="/?year={{ selected_year }}&month={{ selected_month }}" class="btn btn-ghost btn-sm">Clear</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+
+      <!-- ── Expense Table ── -->
+      <div class="expense-table-wrap">
+        <div class="table-header-bar">
+          <span class="table-header-title">{{ selected_month_label }}</span>
+          <span class="table-count">{{ expenses|length }} expense{% if expenses|length != 1 %}s{% endif %}</span>
+        </div>
+        {% if expenses %}
+          <table>
+            <thead>
+              <tr>
+                <th>Title / Note</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th style="text-align:right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for exp in expenses %}
+                <tr class="{% if exp.is_future %}is-future-row{% endif %}">
+                  <td>
+                    <div class="td-title">
+                      {{ exp.title }}
+                      {% if exp.is_future %}<span class="future-badge-sm">Planned</span>{% endif %}
+                    </div>
+                    {% if exp.note %}<div class="td-note">{{ exp.note }}</div>{% endif %}
+                  </td>
+                  <td>
+                    <span class="cat-badge {{ exp.category | lower }}">{{ exp.category }}</span>
+                  </td>
+                  <td class="td-date">{{ exp.date }}</td>
+                  <td class="td-amount">₹{{ "%.2f"|format(exp.amount) }}</td>
+                  <td class="td-actions">
+                    <button class="btn-icon view-btn" title="View"
+                            onclick='openViewModal({{ exp.id }}, {{ exp | tojson }})'>👁</button>
+                    <button class="btn-icon" title="Edit"
+                            onclick="openEditModal({{ exp.id }})">✏</button>
+                    <form method="POST" action="/delete/{{ exp.id }}"
+                          style="display:inline;"
+                          onsubmit="return confirmDelete('{{ exp.title | replace("'", "\\'") }}')">
+                      <button type="submit" class="btn-icon danger" title="Delete">🗑</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty-state">
+            {% if filters_active %}
+              <div class="empty-icon">🔍</div>
+              <div class="empty-title">No expenses match your filters</div>
+              <div class="empty-sub">Try adjusting filters or <a href="/?year={{ selected_year }}&month={{ selected_month }}" style="color:var(--accent)">clear them</a>.</div>
+            {% else %}
+              <div class="empty-icon">📋</div>
+              <div class="empty-title">No expenses for {{ selected_month_label }}</div>
+              <div class="empty-sub">Click "Add Expense" to record one, or pick another month.</div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── Add Expense Modal ── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-icon green">📝</div>
+        <div>
+          <div class="modal-title">Add Expense</div>
+          <div class="modal-subtitle">Current month only</div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeAddModal()" aria-label="Close">✕</button>
+    </div>
+    <form method="POST" action="/add" id="addForm" novalidate>
+      <input type="hidden" name="is_future" value="0">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>Title <span class="required-star">*</span></label>
+          <input type="text" name="title" id="add-title"
+                 placeholder='e.g. "Coffee at Kerala Café"'
+                 maxlength="200" required>
+        </div>
+        <div class="form-field">
+          <label>Amount (₹) <span class="required-star">*</span></label>
+          <input type="number" name="amount" id="add-amount"
+                 placeholder="0.00" step="0.01" min="0.01" required>
+        </div>
+        <div class="form-field">
+          <label>Category <span class="required-star">*</span></label>
+          <select name="category" id="add-category" required>
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Date <span class="required-star">*</span></label>
+          <input type="date" name="date" id="add-date"
+                 value="{{ today }}" required>
+          <div class="date-hint">Only dates within the current month are allowed.</div>
+        </div>
+        <div class="form-field full">
+          <label>Note <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
+          <textarea name="note" id="add-note" placeholder="Any additional detail…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Future Expense Modal ── -->
+<div class="modal-overlay" id="futureModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-icon purple">🕐</div>
+        <div>
+          <div class="modal-title">Future Expense</div>
+          <div class="modal-subtitle">Plan from next month onwards</div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeFutureModal()" aria-label="Close">✕</button>
+    </div>
+    <form method="POST" action="/add" id="futureForm" novalidate>
+      <input type="hidden" name="is_future" value="1">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>Title <span class="required-star">*</span></label>
+          <input type="text" name="title" id="future-title"
+                 placeholder='e.g. "Annual Insurance Premium"'
+                 maxlength="200" required>
+        </div>
+        <div class="form-field">
+          <label>Amount (₹) <span class="required-star">*</span></label>
+          <input type="number" name="amount" id="future-amount"
+                 placeholder="0.00" step="0.01" min="0.01" required>
+        </div>
+        <div class="form-field">
+          <label>Category <span class="required-star">*</span></label>
+          <select name="category" id="future-category" required>
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Date <span class="required-star">*</span></label>
+          <input type="date" name="date" id="future-date" required>
+          <div class="date-hint" style="color:var(--future)">Must be from next month or later.</div>
+        </div>
+        <div class="form-field full">
+          <label>Note <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
+          <textarea name="note" id="future-note" placeholder="Any additional detail…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeFutureModal()">Cancel</button>
+        <button type="submit" class="btn" style="background:var(--future);color:#fff;">Plan Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Edit Expense Modal ── -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-icon green">✏️</div>
+        <div>
+          <div class="modal-title">Edit Expense</div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeEditModal()" aria-label="Close">✕</button>
+    </div>
+    <form method="POST" id="editForm" novalidate>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>Title <span class="required-star">*</span></label>
+          <input type="text" name="title" id="edit-title" maxlength="200" required>
+        </div>
+        <div class="form-field">
+          <label>Amount (₹) <span class="required-star">*</span></label>
+          <input type="number" name="amount" id="edit-amount" step="0.01" min="0.01" required>
+        </div>
+        <div class="form-field">
+          <label>Category <span class="required-star">*</span></label>
+          <select name="category" id="edit-category" required>
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field full">
+          <label>Date <span class="required-star">*</span></label>
+          <input type="date" name="date" id="edit-date" required>
+        </div>
+        <div class="form-field full">
+          <label>Note <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
+          <textarea name="note" id="edit-note"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── View Expense Modal ── -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal view-modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title-wrap">
+        <div class="modal-title-icon" id="viewModalIcon">👁</div>
+        <div>
+          <div class="modal-title">Expense Details</div>
+          <div class="modal-subtitle" id="viewModalSubtitle"></div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeViewModal()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="view-header-block" id="viewHeaderBlock">
+      <div class="view-title" id="viewTitle"></div>
+      <div class="view-amount-big" id="viewAmount"></div>
+      <div class="view-meta-row" id="viewMeta"></div>
+    </div>
+
+    <div class="view-rows" id="viewRows"></div>
+
+    <div class="view-footer">
+      <button type="button" class="btn btn-ghost" onclick="closeViewModal()">Close</button>
+      <button type="button" class="btn btn-primary" id="viewEditBtn" onclick="">Edit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Date helpers ─────────────────────────────────────────────────
+  const TODAY = "{{ today }}";
+  const todayDate = new Date(TODAY);
+  const currentYear = todayDate.getFullYear();
+  const currentMonth = todayDate.getMonth(); // 0-indexed
+
+  // Current month bounds for regular expense
+  const monthStart = new Date(currentYear, currentMonth, 1);
+  const monthStartStr = monthStart.toISOString().split('T')[0];
+  // Today is the max for regular
+  const todayStr = TODAY;
+
+  // Next month start for future expenses
+  let nextMonthYear = currentYear, nextMonthMonth = currentMonth + 1;
+  if (nextMonthMonth > 11) { nextMonthMonth = 0; nextMonthYear++; }
+  const nextMonthStart = new Date(nextMonthYear, nextMonthMonth, 1);
+  const nextMonthStr = nextMonthStart.toISOString().split('T')[0];
+
+  // ── Month Dropdown ───────────────────────────────────────────────
+  function toggleMonthDropdown() {
+    const btn = document.getElementById('monthSelectorBtn');
+    const dd = document.getElementById('monthDropdown');
+    btn.classList.toggle('open');
+    dd.classList.toggle('open');
+  }
+  document.addEventListener('click', function(e) {
+    const wrap = document.querySelector('.month-selector-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById('monthSelectorBtn').classList.remove('open');
+      document.getElementById('monthDropdown').classList.remove('open');
+    }
+  });
+
+  // ── Add Modal ────────────────────────────────────────────────────
+  function openAddModal() {
+    document.getElementById('addModal').classList.add('open');
+    const dateInput = document.getElementById('add-date');
+    dateInput.min = monthStartStr;
+    dateInput.max = todayStr;
+    dateInput.value = TODAY;
+    document.getElementById('add-title').focus();
+  }
+  function closeAddModal() {
+    document.getElementById('addModal').classList.remove('open');
+    document.getElementById('addForm').reset();
+  }
+
+  // ── Future Modal ─────────────────────────────────────────────────
+  function openFutureModal() {
+    document.getElementById('futureModal').classList.add('open');
+    const dateInput = document.getElementById('future-date');
+    dateInput.min = nextMonthStr;
+    dateInput.value = nextMonthStr;
+    document.getElementById('future-title').focus();
+  }
+  function closeFutureModal() {
+    document.getElementById('futureModal').classList.remove('open');
+    document.getElementById('futureForm').reset();
+  }
+
+  // ── Edit Modal ───────────────────────────────────────────────────
+  async function openEditModal(id) {
+    try {
+      const res = await fetch(`/api/expense/${id}`);
+      if (!res.ok) throw new Error('Not found');
+      const exp = await res.json();
+
+      document.getElementById('editForm').action = `/edit/${id}`;
+      document.getElementById('edit-title').value  = exp.title;
+      document.getElementById('edit-amount').value = exp.amount;
+      document.getElementById('edit-date').value   = exp.date;
+      document.getElementById('edit-note').value   = exp.note || '';
+
+      const sel = document.getElementById('edit-category');
+      for (let opt of sel.options) { opt.selected = (opt.value === exp.category); }
+
+      // Set date limits based on is_future
+      const dateInput = document.getElementById('edit-date');
+      if (exp.is_future) {
+        dateInput.min = nextMonthStr;
+      } else {
+        dateInput.min = monthStartStr;
+        dateInput.max = todayStr;
+      }
+
+      document.getElementById('editModal').classList.add('open');
+      document.getElementById('edit-title').focus();
+    } catch (err) {
+      alert('Could not load expense data. Please refresh and try again.');
+    }
+  }
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  // ── View Modal ───────────────────────────────────────────────────
+  const CAT_COLORS = {
+    Food: '#FEF3C7', Transport: '#DBEAFE', Shopping: '#EDE9FE',
+    Bills: '#FEE2E2', Entertainment: '#D1FAE5', Other: '#F3F4F6'
+  };
+  const CAT_TEXT = {
+    Food: '#92400E', Transport: '#1E40AF', Shopping: '#4C1D95',
+    Bills: '#991B1B', Entertainment: '#065F46', Other: '#374151'
+  };
+  const CAT_LABELS = {
+    Food: '🍽 Food', Transport: '🚗 Transport', Shopping: '🛍 Shopping',
+    Bills: '📄 Bills', Entertainment: '🎬 Entertainment', Other: '📦 Other'
+  };
+
+  function openViewModal(id, exp) {
+    const isFuture = exp.is_future === 1 || exp.is_future === true;
+
+    document.getElementById('viewModalIcon').textContent = isFuture ? '🕐' : '👁';
+    document.getElementById('viewModalSubtitle').textContent = isFuture ? 'Planned future expense' : 'Recorded expense';
+
+    // Header block
+    const headerBlock = document.getElementById('viewHeaderBlock');
+    headerBlock.className = 'view-header-block' + (isFuture ? ' future' : '');
+
+    document.getElementById('viewTitle').textContent = exp.title;
+
+    const amountEl = document.getElementById('viewAmount');
+    amountEl.textContent = '₹' + parseFloat(exp.amount).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    amountEl.className = 'view-amount-big' + (isFuture ? ' future' : '');
+
+    // Meta row: category badge + future badge
+    const metaEl = document.getElementById('viewMeta');
+    const catBg = CAT_COLORS[exp.category] || '#F3F4F6';
+    const catTx = CAT_TEXT[exp.category] || '#374151';
+    const catLabel = CAT_LABELS[exp.category] || exp.category;
+    metaEl.innerHTML = `
+      <span style="background:${catBg};color:${catTx};font-size:0.75rem;font-weight:600;padding:3px 9px;border-radius:4px;letter-spacing:0.02em;">${catLabel}</span>
+      ${isFuture ? '<span style="background:#EDE9FE;color:#4C1D95;font-size:0.75rem;font-weight:700;padding:3px 9px;border-radius:4px;letter-spacing:0.05em;text-transform:uppercase;">Planned</span>' : ''}
+    `;
+
+    // Detail rows
+    const rowsEl = document.getElementById('viewRows');
+    // Format date nicely
+    const rawDate = exp.date;
+    let friendlyDate = rawDate;
+    try {
+      const d = new Date(rawDate + 'T00:00:00');
+      friendlyDate = d.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    } catch(e) {}
+
+    let noteHtml = '';
+    if (exp.note && exp.note.trim()) {
+      noteHtml = `
+        <div class="view-row">
+          <div class="view-row-label">Note</div>
+          <div class="view-row-value"><div class="view-note-box">${escapeHtml(exp.note)}</div></div>
+        </div>`;
+    }
+
+    rowsEl.innerHTML = `
+      <div class="view-row">
+        <div class="view-row-label">Date</div>
+        <div class="view-row-value">${friendlyDate}</div>
+      </div>
+      <div class="view-row">
+        <div class="view-row-label">Amount</div>
+        <div class="view-row-value mono">₹${parseFloat(exp.amount).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+      </div>
+      <div class="view-row">
+        <div class="view-row-label">Type</div>
+        <div class="view-row-value">${isFuture ? '🕐 Planned Future Expense' : '✅ Regular Expense'}</div>
+      </div>
+      ${noteHtml}
+    `;
+
+    // Edit button
+    document.getElementById('viewEditBtn').onclick = function() {
+      closeViewModal();
+      openEditModal(id);
+    };
+
+    document.getElementById('viewModal').classList.add('open');
+  }
+  function closeViewModal() {
+    document.getElementById('viewModal').classList.remove('open');
+  }
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Delete confirmation ──────────────────────────────────────────
+  function confirmDelete(title) {
+    return confirm(`Delete "${title}"?\n\nThis cannot be undone.`);
+  }
+
+  // ── Close modals on overlay click ───────────────────────────────
+  ['addModal','futureModal','editModal','viewModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+      if (e.target === this) {
+        if (id === 'addModal') closeAddModal();
+        else if (id === 'futureModal') closeFutureModal();
+        else if (id === 'editModal') closeEditModal();
+        else if (id === 'viewModal') closeViewModal();
+      }
+    });
+  });
+
+  // ── Close on Escape ──────────────────────────────────────────────
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeAddModal(); closeFutureModal(); closeEditModal(); closeViewModal();
+    }
+  });
+
+  // ── Title validation helper ──────────────────────────────────────
+  function validateTitle(title) {
+    const words = title.trim().split(/\s+/).filter(Boolean);
+    if (words.length < 3) return "Title must be at least 3 words. Please be more descriptive.";
+    const nonNumeric = words.filter(w => isNaN(w.replace(/[.,]/g, '')));
+    if (nonNumeric.length === 0) return "Title must contain text, not just numbers.";
+    return null;
+  }
+
+  // ── Form validation ──────────────────────────────────────────────
+  function validateForm(titleId, amountId, dateId) {
+    const title = document.getElementById(titleId).value.trim();
+    const amount = parseFloat(document.getElementById(amountId).value);
+    const date = document.getElementById(dateId).value;
+    const titleErr = validateTitle(title);
+    if (titleErr) { alert(titleErr); return false; }
+    if (!amount || amount <= 0) { alert('Amount must be greater than zero.'); return false; }
+    if (!date) { alert('Date is required.'); return false; }
+    return true;
+  }
+
+  document.getElementById('addForm').addEventListener('submit', function(e) {
+    if (!validateForm('add-title', 'add-amount', 'add-date')) e.preventDefault();
+  });
+  document.getElementById('futureForm').addEventListener('submit', function(e) {
+    if (!validateForm('future-title', 'future-amount', 'future-date')) e.preventDefault();
+  });
+  document.getElementById('editForm').addEventListener('submit', function(e) {
+    if (!validateForm('edit-title', 'edit-amount', 'edit-date')) e.preventDefault();
+  });
+
+  // ── Auto-dismiss flash ───────────────────────────────────────────
+  setTimeout(() => {
+    const flashes = document.querySelector('.flash-list');
+    if (flashes) {
+      flashes.style.transition = 'opacity 0.4s';
+      flashes.style.opacity = '0';
+      setTimeout(() => flashes.remove(), 400);
+    }
+  }, 4000);
+
+  // ── If URL has ?edit_id=N, open edit modal immediately ──────────
+  const params = new URLSearchParams(window.location.search);
+  const editId = params.get('edit_id');
+  if (editId) {
+    openEditModal(parseInt(editId));
+    history.replaceState({}, '', window.location.pathname +
+      (window.location.search.replace(/[?&]edit_id=\d+/, '') || ''));
+  }
+
+  // Auto-scroll to selected month in dropdown on load
+  window.addEventListener('load', function() {
+    const selected = document.querySelector('.month-option.selected');
+    if (selected) {
+      selected.scrollIntoView({ block: 'center' });
+    }
+  });
+</script>
+
+</body>
+</html>
